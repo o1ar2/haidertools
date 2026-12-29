@@ -1663,9 +1663,11 @@ function waLink(t){return "https://wa.me/"+WA+"?text="+encodeURIComponent(t)}
 function byId(id){return PRODUCTS.find(function(p){return p.id===id})}
 function catOf(id){return CATS.find(function(c){return c.id===id})}
 function buyText(p,q){return "السلام عليكم، داير أشتري من حيدر لمعدات الورش:\n• "+p.name+" انكو ("+p.model+")"+(q>1?" × "+q:"")+"\nممكن سعر اليوم والتوصيل؟"}
+var PUBLIC_BASE="https://haidertools.cv/";
+function productPageUrl(p){return PUBLIC_BASE+"p/"+encodeURIComponent(p.model)+".html"}
+function buyLink(p,q){return waLink(buyText(p,q)+"\nرابط المنتج: "+productPageUrl(p))}
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function prodHash(p){return "#/product/"+encodeURIComponent(p.model)}
-var PUBLIC_BASE="https://muse.ai/s/hydr-lm-dt-lwrsh-xnxw7dzxpqxzxnyj/O_4TEZ1ZDgP9fI2I2o7j89gevmrBg0C99gNqUQv0B40";
 function prodUrl(p){return PUBLIC_BASE+prodHash(p)}
 function shareText(p){return p.name+" انكو ("+p.model+") — من حيدر لمعدات الورش، الخرطوم السجانة جوار طرمبة النيل. للطلب واتساب 0915700069\nصفحة المنتج: "+prodUrl(p)}
 function byModel(m){return PRODUCTS.find(function(p){return p.model===m||p.id===m})}
@@ -1722,7 +1724,7 @@ function cardHtml(p){
       '<span class="qty"><button data-qdec="'+p.id+'" aria-label="إنقاص الكمية">−</button><b data-qval="'+p.id+'">'+q+'</b>'+
       '<button data-qinc="'+p.id+'" aria-label="زيادة الكمية">+</button></span></div>'+
     '<div class="card-actions">'+
-      '<a class="buy" data-buy="'+p.id+'" target="_blank" rel="noopener" href="'+waLink(buyText(p,q))+'">'+WA_SVG+'اشتري واتساب</a>'+
+      '<a class="buy" data-buy="'+p.id+'" target="_blank" rel="noopener" href="'+buyLink(p,q)+'">'+WA_SVG+'اشتري واتساب</a>'+
       '<button class="add" data-add="'+p.id+'" aria-label="أضف '+esc(p.name)+' للسلة">'+CART_SVG+'</button>'+
     '</div></div></article>';
 }
@@ -1922,12 +1924,14 @@ document.getElementById("closeCart").addEventListener("click",closeAll);
 overlay.addEventListener("click",closeAll);
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeAll()});
 document.getElementById("checkout").addEventListener("click",function(){
-  var lines=Object.keys(cart).map(function(id){
-    var p=byId(id);return "• "+p.name+" انكو ("+p.model+") × "+cart[id];
+  var products=Object.keys(cart).map(byId);
+  var lines=products.map(function(p){
+    return "• "+p.name+" انكو ("+p.model+") × "+cart[p.id];
   });
   var note=document.getElementById("cartNote").value.trim();
   var text="السلام عليكم، داير أطلب من حيدر لمعدات الورش:\n"+lines.join("\n")+
-    (note?"\nملاحظة: "+note:"")+"\nممكن سعر اليوم والتوصيل؟";
+    (note?"\nملاحظة: "+note:"")+"\nممكن سعر اليوم والتوصيل؟"+"\n"+
+    products.map(function(p){return "رابط المنتج: "+productPageUrl(p)}).join("\n");
   window.open(waLink(text),"_blank");
 });
 var toastTimer;
@@ -2156,7 +2160,7 @@ function renderProduct(p){
         '<div class="pp-actions">'+
           '<span class="qty"><button id="ppDec" aria-label="إنقاص الكمية">−</button><b id="ppQtyVal">'+ppQty+'</b>'+
           '<button id="ppInc" aria-label="زيادة الكمية">+</button></span>'+
-          '<a class="buy" id="ppBuy" target="_blank" rel="noopener" href="'+waLink(buyText(p,ppQty))+'">'+WA_SVG+'اشتري واتساب</a>'+
+          '<a class="buy" id="ppBuy" data-buy="'+p.id+'" target="_blank" rel="noopener" href="'+buyLink(p,ppQty)+'">'+WA_SVG+'اشتري واتساب</a>'+
           '<button class="add" id="ppAdd" aria-label="أضف '+esc(p.name)+' للسلة">'+CART_SVG+'</button>'+
         '</div>'+
         '<div class="pp-share">'+
@@ -2189,11 +2193,11 @@ function renderProduct(p){
   document.body.classList.add("on-product");
   results.classList.remove("open");closeCats();
   var bb=document.querySelector(".bb-wa");
-  if(bb)bb.href=waLink(buyText(p,ppQty));
+  if(bb)bb.href=buyLink(p,ppQty);
   function upd(){
     document.getElementById("ppQtyVal").textContent=ppQty;
-    document.getElementById("ppBuy").href=waLink(buyText(p,ppQty));
-    if(bb)bb.href=waLink(buyText(p,ppQty));
+    document.getElementById("ppBuy").href=buyLink(p,ppQty);
+    if(bb)bb.href=buyLink(p,ppQty);
     cardQty[p.id]=ppQty;
   }
   document.getElementById("ppInc").addEventListener("click",function(){ppQty=Math.min(99,ppQty+1);upd()});
@@ -2257,7 +2261,7 @@ document.addEventListener("click",function(e){
     cardQty[id]=Math.min(99,Math.max(1,(cardQty[id]||1)+(qi?1:-1)));
     document.querySelectorAll('[data-qval="'+id+'"]').forEach(function(el){el.textContent=cardQty[id]});
     document.querySelectorAll('[data-buy="'+id+'"]').forEach(function(el){
-      el.href=waLink(buyText(byId(id),cardQty[id]))});
+      el.href=buyLink(byId(id),cardQty[id])});
     return;
   }
   var view=e.target.closest("[data-view]");
